@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="background-container"></div>
+  
+  <div id="datetime-container">
+    <div id="time">00:00</div>
+    <div id="date">January 1, 1970</div>
+    <div id="weather" class="hidden" title="Click to refresh weather">
+      <span id="weather-icon"></span> <span id="weather-temp"></span> <span id="weather-location" style="font-size: 1rem; opacity: 0.7; margin-left: 5px;"></span>
+    </div>
+  </div>
+
+  <div id="settings-trigger">
+    <!-- SVG Gear Icon -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+      <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+    </svg>
+  </div>
+
+  <div id="settings-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <span id="close-settings">&times;</span>
+      </div>
+      
+      <div class="modal-body">
+        <div class="setting-row">
+          <label>Wallpapers Folder</label>
+          <button id="btn-select-folder">Select Local Folder</button>
+          <div id="folder-status" style="margin-top: 5px; font-size: 0.8rem; color: #888;">Select a folder on your computer.</div>
+        </div>
+
+        <div class="setting-row">
+          <label>Display Mode</label>
+          <select id="sel-display-mode">
+            <option value="random">Random Wallpaper</option>
+            <option value="ordered">Sequential Wallpaper</option>
+            <option value="specific">Specific Wallpaper</option>
+          </select>
+        </div>
+
+        <div class="setting-row hidden" id="specific-wallpaper-row">
+          <label>Select Wallpaper</label>
+          <select id="sel-specific-wallpaper">
+            <option value="">No wallpapers found</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <label>Time Position</label>
+          <select id="sel-time-position">
+            <option value="top-left">Top Left</option>
+            <option value="top-center">Top Center</option>
+            <option value="top-right">Top Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="bottom-center">Bottom Center</option>
+            <option value="bottom-right" selected>Bottom Right</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <label>Wallpaper Fit</label>
+          <select id="sel-wallpaper-fit">
+            <option value="cover">Crop to Fit (Cover)</option>
+            <option value="fill">Stretch to Fit (Fill)</option>
+            <option value="contain">Contain (Show Entire Image)</option>
+          </select>
+        </div>
+        
+        <div class="setting-row">
+          <label>Time Format</label>
+          <div class="toggle-group" id="sel-time-format">
+            <button class="toggle-btn" data-value="12">12h</button>
+            <button class="toggle-btn" data-value="24">24h</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label>Date Format</label>
+          <input type="text" id="input-date-format" value="dddd, dd mmm yyyy" placeholder="e.g. yyyy-mm-dd" />
+          <div style="margin-top: 5px; font-size: 0.8rem; color: #888;">
+            Format: yyyy, yy, mmmm, mmm, mm, m, dddd, ddd, dd, d<br>Leave blank to hide.
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label>Temperature Unit</label>
+          <div class="toggle-group" id="sel-weather-unit">
+            <button class="toggle-btn" data-value="celsius">°C</button>
+            <button class="toggle-btn" data-value="fahrenheit">°F</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="newtab.js"></script>
+</body>
+</html>
