@@ -183,10 +183,22 @@ function fetchWeather(force = false) {
         },
         (error) => {
           console.warn('Geolocation error:', error.code, error.message);
-          weatherContainer.classList.add('hidden');
-          if (force) {
-            weatherContainer.style.opacity = '1';
-          }
+          // Fall back to cached weather data if available
+          chrome.storage.local.get(['weatherData'], (r) => {
+            if (r.weatherData) {
+              displayWeather(r.weatherData);
+              if (force) {
+                weatherContainer.style.opacity = '1';
+                weatherLocation.textContent = 'Location unavailable';
+                setTimeout(() => {
+                  if (r.weatherData.location) weatherLocation.textContent = r.weatherData.location;
+                }, 2000);
+              }
+            } else {
+              weatherContainer.classList.add('hidden');
+              if (force) weatherContainer.style.opacity = '1';
+            }
+          });
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
