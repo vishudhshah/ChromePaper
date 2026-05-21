@@ -12,7 +12,8 @@
   ],
   "host_permissions": [
     "https://api.open-meteo.com/",
-    "https://api.bigdatacloud.net/"
+    "https://api.bigdatacloud.net/",
+    "https://ipinfo.io/"
   ],
   "icons": {
     "16": "icons/icon16.png",

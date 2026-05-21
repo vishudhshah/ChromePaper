@@ -126,84 +126,82 @@ function fetchWeather(force = false) {
       }
     }
 
-    if (navigator.geolocation) {
-      if (force) {
-        weatherLocation.textContent = 'Refreshing...';
-        weatherContainer.style.opacity = '0.5';
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const lat = position.coords.latitude;
-          const lon = position.coords.longitude;
-          
-          try {
-            const unitParam = settings.weatherUnit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
-            // Fetch weather and location in parallel
-            const [weatherRes, locationRes] = await Promise.all([
-              fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&temperature_unit=${unitParam}`),
-              fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)
-            ]);
-            
-            const weatherData = await weatherRes.json();
-            const locationData = await locationRes.json();
-            
-            if (weatherData && weatherData.current_weather) {
-              // Improve location accuracy by checking for more specific names
-              const locality = locationData.locality || locationData.city || locationData.principalSubdivision || '';
-              const weather = {
-                temp: Math.round(weatherData.current_weather.temperature),
-                code: weatherData.current_weather.weathercode,
-                location: locality,
-                unit: settings.weatherUnit
-              };
-              chrome.storage.local.set({ weatherData: weather, weatherTimestamp: now });
-              displayWeather(weather);
-
-              if (force) {
-                weatherContainer.style.opacity = '1';
-                weatherLocation.textContent = 'Updated!';
-                setTimeout(() => {
-                  weatherLocation.textContent = locality;
-                }, 2000);
-              }
-            }
-          } catch (err) {
-            console.error('Weather/Location fetch error:', err);
-            if (force) {
-              weatherContainer.style.opacity = '1';
-              weatherLocation.textContent = 'Error refreshing';
-              setTimeout(() => {
-                chrome.storage.local.get(['weatherData'], (r) => {
-                  if (r.weatherData) displayWeather(r.weatherData);
-                });
-              }, 2000);
-            }
-          }
-        },
-        (error) => {
-          console.warn('Geolocation error:', error.code, error.message);
-          // Fall back to cached weather data if available
-          chrome.storage.local.get(['weatherData'], (r) => {
-            if (r.weatherData) {
-              displayWeather(r.weatherData);
-              if (force) {
-                weatherContainer.style.opacity = '1';
-                weatherLocation.textContent = 'Location unavailable';
-                setTimeout(() => {
-                  if (r.weatherData.location) weatherLocation.textContent = r.weatherData.location;
-                }, 2000);
-              }
-            } else {
-              weatherContainer.classList.add('hidden');
-              if (force) weatherContainer.style.opacity = '1';
-            }
-          });
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
+    if (force) {
+      weatherLocation.textContent = 'Refreshing...';
+      weatherContainer.style.opacity = '0.5';
     }
+
+    fetchWeatherForCoords(force, now).catch(() => {
+      chrome.storage.local.get(['weatherData'], (r) => {
+        if (r.weatherData) {
+          displayWeather(r.weatherData);
+          if (force) {
+            weatherContainer.style.opacity = '1';
+            weatherLocation.textContent = 'Location unavailable';
+            setTimeout(() => {
+              if (r.weatherData.location) weatherLocation.textContent = r.weatherData.location;
+            }, 2000);
+          }
+        } else {
+          weatherContainer.classList.add('hidden');
+          if (force) weatherContainer.style.opacity = '1';
+        }
+      });
+    });
   });
+}
+
+async function fetchWeatherForCoords(force, now) {
+  let lat, lon, locality;
+
+  try {
+    const ipRes = await fetch('https://ipinfo.io/json');
+    const ipData = await ipRes.json();
+    [lat, lon] = (ipData.loc || '').split(',').map(Number);
+    locality = ipData.city || ipData.region || '';
+    if (!lat || !lon) throw new Error('No coords from ipinfo');
+  } catch {
+    if (!navigator.geolocation) throw new Error('No location source available');
+    const position = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 10000 })
+    );
+    lat = position.coords.latitude;
+    lon = position.coords.longitude;
+    locality = '';
+  }
+
+  const unitParam = settings.weatherUnit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
+  const weatherRes = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&temperature_unit=${unitParam}`
+  );
+  const weatherData = await weatherRes.json();
+
+  if (!weatherData || !weatherData.current_weather) throw new Error('Bad weather response');
+
+  if (!locality) {
+    try {
+      const locationRes = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
+      );
+      const locationData = await locationRes.json();
+      locality = locationData.locality || locationData.city || locationData.principalSubdivision || '';
+    } catch {}
+  }
+
+  const weather = {
+    temp: Math.round(weatherData.current_weather.temperature),
+    code: weatherData.current_weather.weathercode,
+    location: locality,
+    unit: settings.weatherUnit
+  };
+  chrome.storage.local.set({ weatherData: weather, weatherTimestamp: now });
+  displayWeather(weather);
+
+  if (force) {
+    weatherContainer.style.opacity = '1';
+    weatherLocation.textContent = 'Updated!';
+    setTimeout(() => { weatherLocation.textContent = locality; }, 2000);
+  }
 }
 
 // Update Date & Time
